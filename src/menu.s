@@ -64,8 +64,7 @@ invalida:
 
 // Aqui despues cambiaras cada mensaje por un "bl" a tu rutina
 op_sepia:
-    ldr     x0, =msg_sepia
-    bl      print_str
+    bl      sepia
     b       ciclo
 op_grises:
     bl      grises
