@@ -1,0 +1,5 @@
+Comando: 
+realpath imagenes/ejemplo_64x64.bmp
+
+ruta: 
+/work/Proyecto2/ACYE1A-P2-VD2026-201700404/imagenes/ejemplo_64x64.bmp
