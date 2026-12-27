@@ -2,11 +2,8 @@
 .global grises
 .global sepia
 .global negativo
+.global print_num
 
-.equ SYS_OPENAT, 56
-.equ SYS_CLOSE,  57
-.equ SYS_WRITE,  64
-.equ MAX_IMG,    8388608
 
 .section .rodata
 // Cada fila: peso de R, peso de G, peso de B (escalados por 1024)
@@ -21,8 +18,6 @@ suf_gris:   .asciz ".gris.bmp"
 suf_sepia:  .asciz ".sepia.bmp"
 suf_neg:    .asciz ".negativo.bmp"
 t_255:      .asciz "\n255 - "
-msg_ok:     .asciz "Listo. Imagen guardada en: "
-err_salida: .asciz "Error: no se pudo guardar el archivo.\n"
 t_ini:      .asciz "\nPrimer pixel (RGB): "
 t_nuevo:    .asciz "Nuevo pixel (RGB): "
 t_canal_r:  .asciz "\n-- Canal R' --\n"
@@ -38,8 +33,6 @@ t_coma:     .asciz ", "
 salto:      .asciz "\n"
 
 .section .bss
-copia:       .skip MAX_IMG
-ruta_salida: .skip 272
 digitos:     .skip 16
 
 // Macros para imprimir
@@ -78,18 +71,9 @@ aplicar:
     mov     x19, x0                 // x19 = matriz
     mov     x20, x1                 // x20 = sufijo
 
-    // 1. Copiar la imagen para no modificar la original
-    ldr     x0, =imagen
-    ldr     x21, =copia             // x21 = copia
-    ldr     x2, =tam_archivo
-    ldr     x22, [x2]               // x22 = tamano
-    mov     x3, #0
-copiar:
-    ldrb    w4, [x0, x3]
-    strb    w4, [x21, x3]
-    add     x3, x3, #1
-    cmp     x3, x22
-    b.lo    copiar
+    // 1. Trabajar sobre una copia
+    bl      copiar_imagen
+    ldr     x21, =copia
 
     // 2. Datos de la cabecera
     ldur    w23, [x21, #18]         // w23 = ancho
@@ -144,46 +128,10 @@ avanzar:
     subs    w24, w24, #1
     b.ne    fila
 
-    // 4. Nombre de salida: ruta + sufijo
-    ldr     x0, =ruta
-    ldr     x1, =ruta_salida
-nombre:
-    ldrb    w2, [x0], #1
-    cbz     w2, agregar
-    strb    w2, [x1], #1
-    b       nombre
-agregar:
-    ldrb    w2, [x20], #1
-    strb    w2, [x1], #1
-    cbnz    w2, agregar
+    // 4. Guardar el archivo nuevo
+    mov     x0, x20
+    bl      guardar
 
-    // 5. Crear el archivo y escribirlo
-    mov     x0, #-100
-    ldr     x1, =ruta_salida
-    mov     x2, #577                // escribir | crear | vaciar
-    mov     x3, #0644
-    mov     x8, #SYS_OPENAT
-    svc     #0
-    cmp     x0, #0
-    b.lt    fallo
-    mov     x23, x0                 // descriptor
-    ldr     x1, =copia
-    mov     x2, x22
-    mov     x8, #SYS_WRITE
-    svc     #0
-    mov     x24, x0                 // bytes escritos
-    mov     x0, x23
-    mov     x8, #SYS_CLOSE
-    svc     #0
-    cmp     x24, x22
-    b.ne    fallo
-    texto   msg_ok
-    texto   ruta_salida
-    texto   salto
-    b       listo
-fallo:
-    texto   err_salida
-listo:
     ldp     x19, x20, [sp, #16]
     ldp     x21, x22, [sp, #32]
     ldp     x23, x24, [sp, #48]

@@ -73,8 +73,7 @@ op_negativo:
     bl      negativo
     b       ciclo
 op_ocultar:
-    ldr     x0, =msg_ocultar
-    bl      print_str
+    bl      ocultar
     b       ciclo
 op_extraer:
     ldr     x0, =msg_extraer
