@@ -1,2 +1,7 @@
 # Archivos objeto
 *.o
+
+# Imagenes procesadas
+*.gris.bmp
+*.negativo.bmp
+*.sepia.bmp

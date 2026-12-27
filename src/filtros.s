@@ -1,6 +1,7 @@
 // filtros.s - Escala de grises y sepia (misma rutina, distinta matriz)
 .global grises
 .global sepia
+.global negativo
 
 .equ SYS_OPENAT, 56
 .equ SYS_CLOSE,  57
@@ -18,6 +19,8 @@ m_sepia:    .word 402, 787, 194      // R'
             .word 279, 547, 134      // B'
 suf_gris:   .asciz ".gris.bmp"
 suf_sepia:  .asciz ".sepia.bmp"
+suf_neg:    .asciz ".negativo.bmp"
+t_255:      .asciz "\n255 - "
 msg_ok:     .asciz "Listo. Imagen guardada en: "
 err_salida: .asciz "Error: no se pudo guardar el archivo.\n"
 t_ini:      .asciz "\nPrimer pixel (RGB): "
@@ -59,6 +62,11 @@ sepia:
     ldr     x1, =suf_sepia
     b       aplicar
 
+negativo:
+    mov     x0, #0                  // sin matriz = negativo
+    ldr     x1, =suf_neg
+    b       aplicar
+
 // aplicar(x0 = matriz, x1 = sufijo del archivo de salida)
 aplicar:
     stp     x29, x30, [sp, #-96]!
@@ -96,6 +104,10 @@ copiar:
 
     mov     x0, x25                 // imprimir calculo del primer pixel
     mov     x1, x19
+    cbnz    x19, con_matriz
+    bl      mostrar_negativo
+    b       fila
+con_matriz:
     bl      mostrar_pasos
 
     // 3. Recorrer filas y pixeles
@@ -106,6 +118,15 @@ pixel:
     ldrb    w4, [x27]               // B original
     ldrb    w3, [x27, #1]           // G original
     ldrb    w2, [x27, #2]           // R original
+    cbnz    x19, lineal
+    eor     w4, w4, #0xFF           // 255 - B
+    eor     w3, w3, #0xFF           // 255 - G
+    eor     w2, w2, #0xFF           // 255 - R
+    strb    w4, [x27]
+    strb    w3, [x27, #1]
+    strb    w2, [x27, #2]
+    b       avanzar
+lineal:
     mov     x1, x19                 // fila R'
     bl      canal
     strb    w0, [x27, #2]
@@ -115,6 +136,7 @@ pixel:
     add     x1, x19, #24            // fila B'
     bl      canal
     strb    w0, [x27]
+avanzar:
     add     x27, x27, #3
     subs    w28, w28, #1
     b.ne    pixel
@@ -264,6 +286,50 @@ por_canal:
     ldp     x23, x24, [sp, #48]
     ldp     x25, x26, [sp, #64]
     ldp     x29, x30, [sp], #80
+    ret
+
+// mostrar_negativo(x0 = primer pixel)
+mostrar_negativo:
+    stp     x29, x30, [sp, #-48]!
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+    ldrb    w19, [x0, #2]           // R
+    ldrb    w20, [x0, #1]           // G
+    ldrb    w21, [x0]               // B
+
+    texto   t_ini
+    numero  w19
+    texto   t_coma
+    numero  w20
+    texto   t_coma
+    numero  w21
+
+    eor     w19, w19, #0xFF
+    eor     w20, w20, #0xFF
+    eor     w21, w21, #0xFF
+
+    // "255 - original = nuevo" (original = 255 - nuevo)
+    .irp    reg, w19, w20, w21
+    texto   t_255
+    mov     w22, #255
+    sub     w22, w22, \reg
+    numero  w22
+    texto   t_igual
+    numero  \reg
+    .endr
+
+    texto   salto
+    texto   t_nuevo
+    numero  w19
+    texto   t_coma
+    numero  w20
+    texto   t_coma
+    numero  w21
+    texto   salto
+
+    ldp     x19, x20, [sp, #16]
+    ldp     x21, x22, [sp, #32]
+    ldp     x29, x30, [sp], #48
     ret
 
 // Imprime "peso x valor = producto" y lo suma en w24 (usa x19 y w25)

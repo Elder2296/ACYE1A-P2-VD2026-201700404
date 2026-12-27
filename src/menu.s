@@ -70,8 +70,7 @@ op_grises:
     bl      grises
     b       ciclo
 op_negativo:
-    ldr     x0, =msg_negativo
-    bl      print_str
+    bl      negativo
     b       ciclo
 op_ocultar:
     ldr     x0, =msg_ocultar
