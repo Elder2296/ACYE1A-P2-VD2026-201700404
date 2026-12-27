@@ -76,8 +76,7 @@ op_ocultar:
     bl      ocultar
     b       ciclo
 op_extraer:
-    ldr     x0, =msg_extraer
-    bl      print_str
+    bl      extraer
     b       ciclo
 op_salir:
     ldr     x0, =msg_salir
