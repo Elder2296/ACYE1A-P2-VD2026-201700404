@@ -1,7 +1,6 @@
-// main.s - Punto de entrada: pide la ruta y muestra el menu
-.global _start
+// main.s - Entrada desde C: pide la ruta y muestra el menu
+.global asm_main
 
-.equ SYS_EXIT, 93
 .equ MAX_RUTA, 256
 
 .section .rodata
@@ -13,7 +12,17 @@ msg_err_abs: .asciz "Error: la ruta debe ser absoluta (empezar con '/').\n"
 ruta:        .skip MAX_RUTA
 
 .section .text
-_start:
+.type asm_main, %function
+asm_main:
+    // prólogo: va ANTES de pedir_ruta para ejecutarse una sola vez
+    stp     x29, x30, [sp, #-96]!
+    mov     x29, sp
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+    stp     x23, x24, [sp, #48]
+    stp     x25, x26, [sp, #64]
+    stp     x27, x28, [sp, #80]
+
 pedir_ruta:
     ldr     x0, =msg_ruta
     bl      print_str
@@ -34,13 +43,18 @@ pedir_ruta:
     b       pedir_ruta
 
 ruta_ok:
-    // PENDIENTE: abrir el archivo, validar la cabecera y cargar la imagen
     bl      cargar
     cmp     x0, #0
-    b.ne    pedir_ruta      // si falló, pedir otra ruta
+    b.ne    pedir_ruta          // si falló, pedir otra ruta
     bl      menu
 
 salir:
-    mov     x0, #0
-    mov     x8, #SYS_EXIT
-    svc     #0
+    ldp     x19, x20, [sp, #16]
+    ldp     x21, x22, [sp, #32]
+    ldp     x23, x24, [sp, #48]
+    ldp     x25, x26, [sp, #64]
+    ldp     x27, x28, [sp, #80]
+    ldp     x29, x30, [sp], #96
+    mov     w0, #0              // valor que retorna a C
+    ret
+    
